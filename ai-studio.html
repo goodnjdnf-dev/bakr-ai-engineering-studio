@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAKR AI Studio | مساعد الذكاء الاصطناعي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .chat-wrap { max-width: 820px; width: 100%; margin: 20px auto; padding: 0 16px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .chat-log { flex: 1; min-height: 360px; max-height: 60vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { padding: 10px 12px; border-radius: 8px; line-height: 1.6; border: 1px solid var(--border); background: #162032; max-width: 85%; }
+    .msg.user { background: #0c4a6e; border-color: #0284c7; align-self: flex-start; }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input { flex: 1; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="chat-wrap">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <h3 style="margin:0;">🤖 ChatGPT Studio · جي بي تي المباشر</h3>
+        <span style="color:var(--muted);font-size:12px;">كل أمر تنفذه هنا يعدّل النموذج المشترك مباشرةً.</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn" onclick="runAI('احسب المساحات')">📊 المساحات</button>
+        <button class="btn" onclick="runAI('أضف عمود')">+ عمود</button>
+        <button class="btn" onclick="runAI('أضف غرفة')">+ غرفة</button>
+        <button class="btn" onclick="clearLog()">مسح</button>
+      </div>
+    </div>
+
+    <div class="chat-log" id="chatLog">
+      <div class="msg">مرحباً بك في واجهة الذكاء الاصطناعي المستقلة. جرّب: <code>احسب المساحات</code>، <code>أضف عمود</code>، أو <code>أضف غرفة</code>، ثم انتقل لصفحة <b>المخطط 2D</b> أو <b>المنظور 3D</b> لترى النتيجة مباشرة.</div>
+    </div>
+
+    <div class="input-row">
+      <input id="aiInput" type="text" placeholder="اكتب أمراً هندسياً..." onkeydown="if(event.key==='Enter') runAI(this.value)" />
+      <button class="btn primary" onclick="runAI(document.getElementById('aiInput').value)">⚡ تنفيذ</button>
+    </div>
+  </main>
+
+  <script src="assets/state.js"></script>
+  <script>
+    renderNavbar('ai');
+    function addMsg(html, cls = '') {
+      const d = document.createElement('div');
+      d.className = 'msg ' + cls;
+      d.innerHTML = html;
+      const log = document.getElementById('chatLog');
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    }
+    function clearLog() { document.getElementById('chatLog').innerHTML = ''; }
+    function runAI(raw) {
+      const cmd = (raw || '').trim();
+      if (!cmd) return;
+      document.getElementById('aiInput').value = '';
+      addMsg(cmd, 'user');
+      const model = loadModel();
+      const l = cmd.toLowerCase();
+      if (l.includes('مساح') || l.includes('area')) {
+        const rooms = model.elements.filter(e => e.type === 'room');
+        const total = rooms.reduce((s, r) => s + Number(r.area || 0), 0);
+        addMsg(`📊 <b>تقرير المساحات:</b><br/>` + rooms.map(r => `• ${r.label}: ${Number(r.area || 0).toFixed(2)} m²`).join('<br/>') + `<br/><b>الإجمالي: ${total.toFixed(2)} m²</b>`);
+      } else if (l.includes('عمود') || l.includes('col')) {
+        const x = 180 + Math.floor(Math.random() * 240), y = 120 + Math.floor(Math.random() * 120);
+        model.elements.push({ id: 'c_' + Date.now(), type: 'column', label: 'C' + (countType(model, 'column') + 1), x, y, w: 18, h: 18 });
+        saveModel(model);
+        addMsg(`✓ تم إضافة عمود جديد وحفظه في المشروع المشترك (${(x/40).toFixed(1)}, ${(y/40).toFixed(1)}).`);
+      } else if (l.includes('غرف') || l.includes('room')) {
+        model.elements.push({ id: 'r_' + Date.now(), type: 'room', label: 'غرفة إضافية', x: 240, y: 310, w: 180, h: 110, area: 19.8 });
+        saveModel(model);
+        addMsg('✓ تمت إضافة غرفة إضافية بمساحة 19.80 m² وحفظها.');
+      } else {
+        addMsg('تم استلام الأمر! جرّب: <code>احسب المساحات</code>، <code>أضف عمود</code>، <code>أضف غرفة</code>.');
+      }
+    }
+  </script>
+</body>
+</html>

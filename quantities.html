@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAKR AI Studio | جدول الكميات والمساحات</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="page-container">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="color:var(--text);">📊 جدول الكميات والمساحات (BOQ)</h2>
+        <p style="color:var(--muted);margin-top:4px;">حصر تلقائي مباشر لجميع عناصر مشروع Villa Al-Nakheel.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="exportCSV()">📥 تصدير CSV</button>
+        <button class="btn primary" onclick="exportJSON()">📦 تصدير JSON</button>
+      </div>
+    </div>
+
+    <div class="stat-grid" id="summaryGrid" style="margin:14px 0;"></div>
+
+    <div class="card" style="overflow-x:auto;">
+      <h4>تفاصيل العناصر</h4>
+      <table>
+        <thead>
+          <tr><th>#</th><th>المعرف</th><th>النوع</th><th>الاسم</th><th>المساحة / التفاصيل</th></tr>
+        </thead>
+        <tbody id="boqBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="assets/state.js"></script>
+  <script>
+    renderNavbar('quantities');
+    const model = loadModel();
+    const totalArea = model.elements.filter(e => e.type === 'room').reduce((s, r) => s + Number(r.area || 0), 0);
+    document.getElementById('summaryGrid').innerHTML = `
+      <div class="stat-item"><span>إجمالي المساحة</span><b>${totalArea.toFixed(2)} m²</b></div>
+      <div class="stat-item"><span>الجدران</span><b>${countType(model, 'wall')}</b></div>
+      <div class="stat-item"><span>الأعمدة</span><b>${countType(model, 'column')}</b></div>
+      <div class="stat-item"><span>الأبواب</span><b>${countType(model, 'door')}</b></div>
+      <div class="stat-item"><span>النوافذ</span><b>${countType(model, 'window')}</b></div>
+    `;
+    document.getElementById('boqBody').innerHTML = model.elements.map((e, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><code>${e.id}</code></td>
+        <td>${e.type}</td>
+        <td>${e.label || '-'}</td>
+        <td>${e.area !== undefined ? Number(e.area).toFixed(2) + ' m²' : (e.type === 'wall' ? Math.hypot(e.x2 - e.x1, e.y2 - e.y1).toFixed(0) + ' px' : '-')}</td>
+      </tr>
+    `).join('');
+
+    function exportJSON() { downloadFile('villa_al_nakheel.json', JSON.stringify(model, null, 2), 'application/json'); }
+    function exportCSV() {
+      const rows = ['id,type,label,area', ...model.elements.map(e => `${e.id},${e.type},"${e.label || ''}",${e.area ?? ''}`)];
+      downloadFile('villa_al_nakheel_boq.csv', rows.join('\n'), 'text/csv');
+    }
+  </script>
+</body>
+</html>

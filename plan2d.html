@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAKR AI Studio | المخطط 2D</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body class="full-vh">
+  <div class="toolbar" id="toolBar">
+    <button class="btn active" data-tool="select" onclick="setTool('select', this)">🖱 تحديد (V)</button>
+    <button class="btn" data-tool="wall" onclick="setTool('wall', this)">🧱 جدار</button>
+    <button class="btn" data-tool="column" onclick="setTool('column', this)">🏛 عمود</button>
+    <button class="btn" data-tool="door" onclick="setTool('door', this)">🚪 باب</button>
+    <button class="btn" data-tool="window" onclick="setTool('window', this)">🪟 نافذة</button>
+    <button class="btn" data-tool="room" onclick="setTool('room', this)">▭ غرفة</button>
+    <button class="btn" data-tool="furniture" onclick="setTool('furniture', this)">🛋 أثاث</button>
+    <div style="flex:1"></div>
+    <button class="btn" onclick="undo()">↩ تراجع</button>
+    <button class="btn" onclick="zoom(1.15)">+</button>
+    <button class="btn" onclick="zoom(0.87)">−</button>
+    <button class="btn" onclick="fitView()">ملاءمة</button>
+    <button class="btn" onclick="exportSVG()">📐 SVG</button>
+    <button class="btn" onclick="exportDXF()">📄 DXF</button>
+    <button class="btn primary" onclick="saveModel(model)">💾 حفظ</button>
+  </div>
+
+  <main class="workspace">
+    <div class="canvas-stage">
+      <svg id="bimSvg" viewBox="-60 -40 720 520" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="hud">المستوى: Level 1 (0.00 m) | المقياس: 1:100 | الكود: SBC</div>
+    </div>
+    <aside class="side-panel">
+      <div class="card">
+        <h4>العنصر المحدد</h4>
+        <div id="inspectorBody" style="color:var(--muted);font-size:12px;">انقر على أي عنصر في المخطط لعرض وتعديل خصائصه.</div>
+      </div>
+      <div class="card">
+        <h4>ملخص سريع</h4>
+        <div id="quickStats" style="font-size:12px;color:var(--muted);line-height:1.8;"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <div>الأداة الحالية: <b id="activeToolLbl">تحديد</b></div>
+    <div id="coords">X: 0.00 m | Y: 0.00 m</div>
+    <div>الوحدات: <b>Meters (m)</b></div>
+  </footer>
+
+  <script src="assets/state.js"></script>
+  <script>
+    renderNavbar('plan2d');
+    let model = loadModel();
+    let historyStack = [];
+    let currentTool = 'select';
+    let selectedId = null;
+    let drawStart = null;
+    let viewBox = { x: -60, y: -40, w: 720, h: 520 };
+    const svg = document.getElementById('bimSvg');
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify(model));
+      if (historyStack.length > 30) historyStack.shift();
+    }
+    function undo() {
+      if (!historyStack.length) return showToast('لا توجد خطوات للتراجع');
+      model = JSON.parse(historyStack.pop());
+      selectedId = null;
+      saveModel(model, true);
+      render();
+      showToast('تم التراجع');
+    }
+    function setTool(tool, btn) {
+      currentTool = tool;
+      drawStart = null;
+      document.querySelectorAll('#toolBar [data-tool]').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('activeToolLbl').textContent = tool;
+      svg.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+    }
+    function zoom(f) {
+      viewBox.w /= f; viewBox.h /= f;
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }
+    function fitView() {
+      viewBox = { x: -60, y: -40, w: 720, h: 520 };
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }
+    function svgCoords(evt) {
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX; pt.y = evt.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: Math.round(p.x / 10) * 10, y: Math.round(p.y / 10) * 10 };
+    }
+    svg.addEventListener('mousemove', e => {
+      const p = svgCoords(e);
+      document.getElementById('coords').textContent = `X: ${(p.x / 40).toFixed(2)} m | Y: ${(p.y / 40).toFixed(2)} m`;
+    });
+    svg.addEventListener('click', e => {
+      if (currentTool === 'select') {
+        if (e.target === svg) { selectedId = null; render(); }
+        return;
+      }
+      const p = svgCoords(e);
+      pushHistory();
+      const id = 'el_' + Date.now();
+      if (currentTool === 'wall') {
+        if (!drawStart) { drawStart = p; showToast('انقر لنقطة نهاية الجدار'); return; }
+        model.elements.push({ id, type: 'wall', label: 'جدار جديد', x1: drawStart.x, y1: drawStart.y, x2: p.x, y2: p.y, t: 9 });
+        drawStart = null;
+      } else if (currentTool === 'column') {
+        model.elements.push({ id, type: 'column', label: 'C' + (countType(model, 'column') + 1), x: p.x, y: p.y, w: 18, h: 18 });
+      } else if (currentTool === 'door') {
+        model.elements.push({ id, type: 'door', label: 'D' + (countType(model, 'door') + 1), x: p.x, y: p.y, w: 32 });
+      } else if (currentTool === 'window') {
+        model.elements.push({ id, type: 'window', label: 'W' + (countType(model, 'window') + 1), x: p.x, y: p.y, w: 50 });
+      } else if (currentTool === 'room') {
+        model.elements.push({ id, type: 'room', label: 'غرفة ' + (countType(model, 'room') + 1), x: p.x - 60, y: p.y - 50, w: 120, h: 100, area: 12.0 });
+      } else if (currentTool === 'furniture') {
+        model.elements.push({ id, type: 'furniture', label: 'أثاث', x: p.x - 30, y: p.y - 20, w: 60, h: 40 });
+      }
+      selectedId = id;
+      saveModel(model, true);
+      render();
+    });
+    function elSVG(tag, attrs) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    }
+    function render() {
+      svg.innerHTML = '';
+      svg.appendChild(elSVG('line', { x1: 20, y1: 170, x2: 590, y2: 170, stroke: '#f59e0b', 'stroke-dasharray': '8,5', 'stroke-width': 1.2, opacity: 0.6 }));
+      const st = elSVG('text', { x: 25, y: 164, fill: '#f59e0b', 'font-size': 11, 'font-weight': 700 });
+      st.textContent = 'A-A'; svg.appendChild(st);
+      const order = ['room', 'stair', 'furniture', 'wall', 'window', 'door', 'column'];
+      [...model.elements].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type)).forEach(e => {
+        const isSel = e.id === selectedId;
+        const g = elSVG('g', { style: 'cursor:pointer' });
+        g.addEventListener('click', ev => {
+          if (currentTool !== 'select') return;
+          ev.stopPropagation(); selectedId = e.id; render();
+        });
+        if (e.type === 'room') {
+          g.appendChild(elSVG('rect', { x: e.x, y: e.y, width: e.w, height: e.h, fill: isSel ? 'rgba(56,189,248,0.22)' : 'rgba(56,189,248,0.08)', stroke: isSel ? '#38bdf8' : 'rgba(148,163,184,0.35)', 'stroke-width': isSel ? 2 : 1 }));
+          const t1 = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 - 4, fill: '#e2e8f0', 'font-size': 13, 'text-anchor': 'middle', 'font-weight': 600 }); t1.textContent = e.label;
+          const t2 = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 + 14, fill: '#7dd3fc', 'font-size': 11, 'text-anchor': 'middle' }); t2.textContent = `${Number(e.area || 0).toFixed(2)} m²`;
+          g.append(t1, t2);
+        } else if (e.type === 'wall') {
+          g.appendChild(elSVG('line', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: isSel ? '#38bdf8' : '#cbd5e1', 'stroke-width': e.t || 10, 'stroke-linecap': 'square' }));
+        } else if (e.type === 'column') {
+          g.appendChild(elSVG('rect', { x: e.x - e.w / 2, y: e.y - e.h / 2, width: e.w, height: e.h, fill: isSel ? '#38bdf8' : '#f59e0b', stroke: '#0f172a', 'stroke-width': 1.5 }));
+        } else if (e.type === 'door') {
+          g.appendChild(elSVG('circle', { cx: e.x, cy: e.y, r: e.w / 2, fill: 'none', stroke: isSel ? '#38bdf8' : '#10b981', 'stroke-width': 2, 'stroke-dasharray': '4,3' }));
+          g.appendChild(elSVG('line', { x1: e.x, y1: e.y - e.w / 2, x2: e.x, y2: e.y + e.w / 2, stroke: '#10b981', 'stroke-width': 3 }));
+        } else if (e.type === 'window') {
+          g.appendChild(elSVG('rect', { x: e.x - e.w / 2, y: e.y - 6, width: e.w, height: 12, fill: '#0284c7', stroke: isSel ? '#facc15' : '#7dd3fc', 'stroke-width': 1.5 }));
+        } else if (e.type === 'furniture') {
+          g.appendChild(elSVG('rect', { x: e.x, y: e.y, width: e.w, height: e.h, rx: 4, fill: 'rgba(148,163,184,0.22)', stroke: isSel ? '#38bdf8' : '#94a3b8', 'stroke-width': 1.2 }));
+          const t = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 + 4, fill: '#cbd5e1', 'font-size': 10, 'text-anchor': 'middle' }); t.textContent = e.label; g.appendChild(t);
+        } else if (e.type === 'stair') {
+          g.appendChild(elSVG('rect', { x: e.x, y: e.y, width: e.w, height: e.h, fill: 'rgba(245,158,11,0.1)', stroke: '#f59e0b', 'stroke-width': 1.5 }));
+          for (let i = 1; i < 8; i++) { const lx = e.x + (e.w / 8) * i; g.appendChild(elSVG('line', { x1: lx, y1: e.y, x2: lx, y2: e.y + e.h, stroke: '#f59e0b', 'stroke-width': 1 })); }
+          const t = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 + 4, fill: '#fbbf24', 'font-size': 11, 'text-anchor': 'middle', 'font-weight': 700 }); t.textContent = e.label; g.appendChild(t);
+        }
+        svg.appendChild(g);
+      });
+      const el = model.elements.find(x => x.id === selectedId);
+      document.getElementById('inspectorBody').innerHTML = el ? `
+        <div class="prop-row"><span>النوع</span><b>${el.type}</b></div>
+        <div class="prop-row"><span>الاسم</span><input value="${el.label || ''}" onchange="updateProp('${el.id}','label',this.value)" /></div>
+        ${el.area !== undefined ? `<div class="prop-row"><span>المساحة (m²)</span><input type="number" step="0.1" value="${el.area}" onchange="updateProp('${el.id}','area',parseFloat(this.value))" /></div>` : ''}
+        <button class="btn danger" style="width:100%;justify-content:center;margin-top:8px;" onclick="deleteSelected()">🗑 حذف العنصر</button>
+      ` : 'انقر على أي عنصر في المخطط لعرض وتعديل خصائصه.';
+      document.getElementById('quickStats').innerHTML = `
+        جدران: <b>${countType(model, 'wall')}</b> · أعمدة: <b>${countType(model, 'column')}</b><br/>
+        أبواب: <b>${countType(model, 'door')}</b> · نوافذ: <b>${countType(model, 'window')}</b><br/>
+        غرف: <b>${countType(model, 'room')}</b> · أثاث: <b>${countType(model, 'furniture')}</b>
+      `;
+    }
+    function updateProp(id, k, v) {
+      pushHistory();
+      const el = model.elements.find(x => x.id === id);
+      if (el) el[k] = v;
+      saveModel(model, true); render();
+    }
+    function deleteSelected() {
+      if (!selectedId) return;
+      pushHistory();
+      model.elements = model.elements.filter(x => x.id !== selectedId);
+      selectedId = null;
+      saveModel(model, true); render(); showToast('تم حذف العنصر');
+    }
+    function exportSVG() { downloadFile('villa_al_nakheel.svg', svg.outerHTML, 'image/svg+xml'); }
+    function exportDXF() {
+      let dxf = '0\nSECTION\n2\nENTITIES\n';
+      model.elements.filter(e => e.type === 'wall').forEach(w => {
+        dxf += `0\nLINE\n8\nWALLS\n10\n${w.x1}\n20\n${w.y1}\n11\n${w.x2}\n21\n${w.y2}\n`;
+      });
+      dxf += '0\nENDSEC\n0\nEOF\n';
+      downloadFile('villa_al_nakheel.dxf', dxf, 'application/dxf');
+    }
+    render();
+  </script>
+</body>
+</html>
