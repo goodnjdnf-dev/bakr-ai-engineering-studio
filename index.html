@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAKR AI Engineering Studio | برنامج بكر الهندسي للـ BIM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --canvas-bg: #0b1220;
+      --grid-line: rgba(148, 163, 184, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text);
+    }
+    /* Header */
+    .topbar {
+      height: 44px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .brand-badge {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid; place-items: center;
+      font-weight: 700; color: #fff; font-size: 14px;
+    }
+    .top-actions {
+      display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+    }
+    .btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .btn:hover { background: #273549; border-color: var(--accent); }
+    .btn.primary { background: #0284c7; border-color: #38bdf8; }
+    .btn.primary:hover { background: #0369a1; }
+    .btn.active { background: #0c4a6e; border-color: var(--accent); color: #7dd3fc; }
+    .btn.success { background: #059669; border-color: #10b981; }
+    /* Ribbon */
+    .ribbon {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .ribbon-tabs {
+      display: flex;
+      gap: 2px;
+      padding: 4px 10px 0;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .rtab {
+      padding: 5px 12px;
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+      color: var(--muted);
+      white-space: nowrap;
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+    .rtab.active {
+      background: var(--panel);
+      color: var(--accent);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    .ribbon-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--panel);
+      overflow-x: auto;
+    }
+    .tool-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+    /* AI strip */
+    .ai-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #0f1f38;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .ai-strip input {
+      flex: 1;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      outline: none;
+    }
+    .ai-strip input:focus { border-color: var(--accent); }
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .side-panel {
+      width: 280px;
+      background: var(--panel-2);
+      border-inline-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+    .side-panel.right {
+      border-inline-end: none;
+      border-inline-start: 1px solid var(--border);
+      width: 265px;
+    }
+    .panel-hdr {
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent-2); margin-inline-end: 4px;
+    }
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.5;
+      font-size: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .msg.user { background: #0c4a6e; border-color: #0284c7; align-self: flex-start; }
+    .msg.ai { background: #17253a; border-color: #2563eb55; }
+    .presets {
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-box {
+      padding: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+    }
+    .chat-input-box input {
+      flex: 1;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    /* Center Viewport */
+    .viewport-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--canvas-bg);
+    }
+    .view-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+    }
+    .vtab {
+      padding: 4px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+    .vtab.active {
+      background: var(--panel);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .canvas-stage {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    #bimSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      background:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    #canvas3d {
+      width: 100%;
+      height: 100%;
+      display: none;
+      background: radial-gradient(circle at center, #16243d, #09101d);
+      cursor: grab;
+    }
+    .hud-overlay {
+      position: absolute;
+      top: 10px;
+      inset-inline-start: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    /* CAD Command Line */
+    .cad-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+    }
+    .cad-bar input {
+      width: 180px;
+      background: #162032;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-family: monospace;
+    }
+    /* Right Properties */
+    .props-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .card h4 {
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      font-size: 11px;
+    }
+    .stat-item {
+      background: #0f172a;
+      padding: 4px 6px;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .tree-item {
+      padding: 3px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .tree-item:hover, .tree-item.active {
+      background: #0c4a6e;
+      color: #fff;
+    }
+    /* Status Bar */
+    .statusbar {
+      height: 28px;
+      background: #090e1a;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .prop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    .prop-row input {
+      width: 110px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #059669;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">B</div>
+      <div>
+        <span id="brandTitle">BAKR AI Engineering Studio</span>
+        <span style="color:var(--muted);font-weight:400;"> — Villa Al-Nakheel</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" onclick="saveProject()" title="Save (Ctrl+S)">💾 حفظ</button>
+      <button class="btn" onclick="undo()" title="Undo (Ctrl+Z)">↩ تراجع</button>
+      <button class="btn" onclick="exportSVG()">📐 SVG</button>
+      <button class="btn" onclick="exportDXF()">📄 DXF</button>
+      <button class="btn" onclick="exportJSON()">📦 JSON</button>
+      <button class="btn" onclick="toggleDir()">⇄ RTL/LTR</button>
+      <button class="btn" onclick="toggleLang()" id="langBtn">EN</button>
+    </div>
+  </header>
+
+  <!-- Ribbon -->
+  <nav class="ribbon">
+    <div class="ribbon-tabs">
+      <div class="rtab active" onclick="selectTab(this)">العمارة</div>
+      <div class="rtab" onclick="selectTab(this)">الإنشاء</div>
+      <div class="rtab" onclick="selectTab(this)">الأنظمة (MEP)</div>
+      <div class="rtab" onclick="selectTab(this)">الرسم والأوتوكاد</div>
+      <div class="rtab" onclick="selectTab(this)">التعليقات</div>
+      <div class="rtab" onclick="selectTab(this)">عرض</div>
+      <div class="rtab" onclick="selectTab(this)">BAKR AI</div>
+    </div>
+    <div class="ribbon-tools" id="toolBar">
+      <button class="btn active" data-tool="select" onclick="setTool('select', this)">🖱 تحديد (V)</button>
+      <button class="btn" data-tool="wall" onclick="setTool('wall', this)">🧱 جدار</button>
+      <button class="btn" data-tool="column" onclick="setTool('column', this)">🏛 عمود</button>
+      <button class="btn" data-tool="door" onclick="setTool('door', this)">🚪 باب</button>
+      <button class="btn" data-tool="window" onclick="setTool('window', this)">🪟 نافذة</button>
+      <button class="btn" data-tool="room" onclick="setTool('room', this)">▭ غرفة</button>
+      <button class="btn" data-tool="furniture" onclick="setTool('furniture', this)">🛋 أثاث</button>
+      <div class="tool-sep"></div>
+      <button class="btn" onclick="resetDemo()">🔄 إعادة ضبط الفيلا</button>
+      <button class="btn" onclick="deleteSelected()">🗑 حذف المحدد</button>
+    </div>
+  </nav>
+
+  <!-- AI Command Strip -->
+  <div class="ai-strip">
+    <span style="color:var(--accent);font-weight:700;">⚡ تنفيذ AI</span>
+    <input id="aiQuickInput" type="text" placeholder="اكتب أمراً مثل: أضف عمود في المنتصف، أضف غرفة مكتب، احسب المساحات، اعرض 3D..." onkeydown="if(event.key==='Enter') runAI(this.value, 'aiQuickInput')" />
+    <button class="btn primary" onclick="runAI(document.getElementById('aiQuickInput').value, 'aiQuickInput')">⚡ تنفيذ فوري</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left AI Panel -->
+    <aside class="side-panel">
+      <div class="panel-hdr">
+        <span><span class="status-dot"></span>ChatGPT Studio · جي بي تي</span>
+        <button class="btn" style="padding:2px 6px;" onclick="clearChat()">مسح</button>
+      </div>
+      <div class="chat-log" id="chatLog">
+        <div class="msg ai">
+          مرحباً بك في <b>BAKR AI Engineering Studio</b> 👋<br/>
+          مشروع <b>فيلا النخيل (Villa Al-Nakheel)</b> جاهز للعمل.<br/>
+          يمكنك الرسم مباشرة على المخطط أو كتابة أوامر هنا مثل: <code>أضف عمود</code>، <code>أضف باب</code>، <code>احسب المساحات</code>، <code>اعرض 3D</code>.
+        </div>
+      </div>
+      <div class="presets">
+        <button class="btn" onclick="runAI('احسب المساحات')">📊 المساحات</button>
+        <button class="btn" onclick="runAI('أضف عمود')">+ عمود</button>
+        <button class="btn" onclick="runAI('أضف غرفة')">+ غرفة</button>
+        <button class="btn" onclick="runAI('اعرض 3D')">🧊 عرض 3D</button>
+      </div>
+      <div class="chat-input-box">
+        <input id="chatInput" type="text" placeholder="اطلب مهمة هندسية..." onkeydown="if(event.key==='Enter') runAI(this.value, 'chatInput')" />
+        <button class="btn primary" onclick="runAI(document.getElementById('chatInput').value, 'chatInput')">إرسال</button>
+      </div>
+    </aside>
+
+    <!-- Center Viewport -->
+    <section class="viewport-wrap">
+      <div class="view-tabs">
+        <div class="vtab active" id="tab2d" onclick="switchView('2d')">Level 1 (0.00 m)</div>
+        <div class="vtab" id="tab3d" onclick="switchView('3d')">{3D} Isometric</div>
+        <div style="flex:1"></div>
+        <button class="btn" onclick="zoom(1.15)">+</button>
+        <button class="btn" onclick="zoom(0.87)">−</button>
+        <button class="btn" onclick="fitView()">ملاءمة</button>
+      </div>
+      <div class="canvas-stage">
+        <svg id="bimSvg" viewBox="-60 -40 720 520" xmlns="http://www.w3.org/2000/svg"></svg>
+        <canvas id="canvas3d"></canvas>
+        <div class="hud-overlay" id="hudInfo">المستوى: Level 1 | المقياس: 1:100 | الكود: SBC</div>
+      </div>
+      <div class="cad-bar">
+        <span style="color:var(--accent);font-family:monospace;">CAD&gt;</span>
+        <input id="cadInput" type="text" placeholder="WALL / COL / DOOR / 3D" onkeydown="if(event.key==='Enter'){ runAI(this.value, 'cadInput'); }" />
+        <button class="btn" onclick="setTool('wall')">WALL</button>
+        <button class="btn" onclick="setTool('column')">COL</button>
+        <button class="btn" onclick="setTool('door')">DOOR</button>
+        <button class="btn" onclick="setTool('window')">WIN</button>
+        <button class="btn" onclick="setTool('room')">ROOM</button>
+      </div>
+    </section>
+
+    <!-- Right Properties Panel -->
+    <aside class="side-panel right">
+      <div class="panel-hdr">الخصائص ومستكشف المشروع</div>
+      <div class="props-scroll">
+        <div class="card">
+          <h4>إحصائيات النموذج</h4>
+          <div class="stat-grid" id="statsGrid"></div>
+        </div>
+        <div class="card" id="inspectorCard">
+          <h4>العنصر المحدد</h4>
+          <div id="inspectorBody" style="color:var(--muted);font-size:11px;">انقر على أي عنصر في المخطط لعرض وتعديل خصائصه.</div>
+        </div>
+        <div class="card">
+          <h4>مستكشف المشروع</h4>
+          <div class="tree-item active" onclick="switchView('2d')">📐 مخطط الطابق الأول (Level 1)</div>
+          <div class="tree-item" onclick="toast('Level 2 قيد التطوير')">📐 مخطط الطابق الثاني (Level 2)</div>
+          <div class="tree-item" onclick="switchView('3d')">🧊 المنظور ثلاثي الأبعاد {3D}</div>
+          <div class="tree-item" onclick="runAI('احسب المساحات')">📊 جدول الكميات والمساحات</div>
+          <div class="tree-item" onclick="exportDXF()">📄 تصدير مخطط DXF</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Status Bar -->
+  <footer class="statusbar">
+    <div>المقياس: <b>1:100</b> · النمط: <b>مظلل</b> · الالتقاط: <b>مفعل</b> · الكود: <b>SBC</b></div>
+    <div id="coords">X: 0.00 m | Y: 0.00 m</div>
+    <div>الوحدات: <b>Meters (m)</b></div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const INITIAL_MODEL = {
+      name: 'Villa Al-Nakheel',
+      designer: 'Eng. Bakr Ali Al-Saghir',
+      code: 'SBC',
+      elements: [
+        // Rooms
+        { id: 'r1', type: 'room', label: 'Master Suite', x: 60, y: 60, w: 260, h: 220, area: 34.96 },
+        { id: 'r2', type: 'room', label: 'Living Room', x: 320, y: 60, w: 220, h: 220, area: 18.86 },
+        // Outer Walls
+        { id: 'w1', type: 'wall', label: 'جدار شمالي', x1: 60, y1: 60, x2: 540, y2: 60, t: 10 },
+        { id: 'w2', type: 'wall', label: 'جدار جنوبي', x1: 60, y1: 280, x2: 540, y2: 280, t: 10 },
+        { id: 'w3', type: 'wall', label: 'جدار غربي', x1: 60, y1: 60, x2: 60, y2: 280, t: 10 },
+        { id: 'w4', type: 'wall', label: 'جدار شرقي', x1: 540, y1: 60, x2: 540, y2: 280, t: 10 },
+        // Inner Partition
+        { id: 'w5', type: 'wall', label: 'فاصل وسطي', x1: 320, y1: 60, x2: 320, y2: 280, t: 8 },
+        // Columns
+        { id: 'c1', type: 'column', label: 'C1', x: 60, y: 60, w: 18, h: 18 },
+        { id: 'c2', type: 'column', label: 'C2', x: 320, y: 60, w: 18, h: 18 },
+        { id: 'c3', type: 'column', label: 'C3', x: 540, y: 60, w: 18, h: 18 },
+        { id: 'c4', type: 'column', label: 'C4', x: 60, y: 280, w: 18, h: 18 },
+        { id: 'c5', type: 'column', label: 'C5', x: 320, y: 280, w: 18, h: 18 },
+        { id: 'c6', type: 'column', label: 'C6', x: 540, y: 280, w: 18, h: 18 },
+        // Doors & Windows
+        { id: 'd1', type: 'door', label: 'D1', x: 320, y: 170, w: 32 },
+        { id: 'd2', type: 'door', label: 'D2', x: 430, y: 280, w: 36 },
+        { id: 'win1', type: 'window', label: 'W1', x: 180, y: 60, w: 56 },
+        { id: 'win2', type: 'window', label: 'W2', x: 420, y: 60, w: 56 },
+        // Furniture
+        { id: 'f1', type: 'furniture', label: 'Master Bed', x: 130, y: 110, w: 80, h: 90 },
+        { id: 'f2', type: 'furniture', label: 'Living Sofa', x: 380, y: 130, w: 95, h: 42 },
+        // Stair placeholder
+        { id: 's1', type: 'stair', label: 'UP · 20R', x: 60, y: 310, w: 140, h: 70 }
+      ]
+    };
+
+    let model = JSON.parse(localStorage.getItem('bakr_bim_model') || 'null') || structuredClone(INITIAL_MODEL);
+    let historyStack = [];
+    let currentTool = 'select';
+    let selectedId = null;
+    let drawStart = null;
+    let currentView = '2d';
+    let viewBox = { x: -60, y: -40, w: 720, h: 520 };
+    let rotY = 0.65, rotX = 0.45, dragging3d = false, lastMouse = { x: 0, y: 0 };
+
+    const svg = document.getElementById('bimSvg');
+    const c3d = document.getElementById('canvas3d');
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify(model));
+      if (historyStack.length > 30) historyStack.shift();
+    }
+
+    function undo() {
+      if (!historyStack.length) return toast('لا توجد خطوات للتراجع');
+      model = JSON.parse(historyStack.pop());
+      selectedId = null;
+      render();
+      toast('تم التراجع');
+    }
+
+    function saveProject() {
+      localStorage.setItem('bakr_bim_model', JSON.stringify(model));
+      toast('تم حفظ المشروع في المتصفح ✓');
+    }
+
+    function resetDemo() {
+      pushHistory();
+      model = structuredClone(INITIAL_MODEL);
+      selectedId = null;
+      render();
+      toast('تمت إعادة ضبط فيلا النخيل');
+    }
+
+    function setTool(tool, btn) {
+      currentTool = tool;
+      drawStart = null;
+      document.querySelectorAll('#toolBar .btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      else {
+        const match = document.querySelector(`#toolBar [data-tool="${tool}"]`);
+        if (match) match.classList.add('active');
+      }
+      svg.style.cursor = tool === 'select' ? 'default' : 'crosshair';
+    }
+
+    function selectTab(el) {
+      document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function switchView(v) {
+      currentView = v;
+      document.getElementById('tab2d').classList.toggle('active', v === '2d');
+      document.getElementById('tab3d').classList.toggle('active', v === '3d');
+      svg.style.display = v === '2d' ? 'block' : 'none';
+      c3d.style.display = v === '3d' ? 'block' : 'none';
+      document.getElementById('hudInfo').textContent = v === '2d'
+        ? 'المستوى: Level 1 | المقياس: 1:100 | الكود: SBC'
+        : 'منظور ثلاثي الأبعاد {3D} | اسحب بالماوس للتدوير';
+      if (v === '3d') render3D();
+      else render2D();
+    }
+
+    function zoom(factor) {
+      viewBox.w /= factor;
+      viewBox.h /= factor;
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }
+
+    function fitView() {
+      viewBox = { x: -60, y: -40, w: 720, h: 520 };
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }
+
+    function svgCoords(evt) {
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: Math.round(p.x / 10) * 10, y: Math.round(p.y / 10) * 10 };
+    }
+
+    svg.addEventListener('mousemove', e => {
+      const p = svgCoords(e);
+      document.getElementById('coords').textContent = `X: ${(p.x / 40).toFixed(2)} m | Y: ${(p.y / 40).toFixed(2)} m`;
+    });
+
+    svg.addEventListener('click', e => {
+      if (currentTool === 'select') {
+        if (e.target === svg) { selectedId = null; renderInspector(); render2D(); }
+        return;
+      }
+      const p = svgCoords(e);
+      pushHistory();
+      const id = 'el_' + Date.now();
+      if (currentTool === 'wall') {
+        if (!drawStart) { drawStart = p; toast('انقر لتحديد نهاية الجدار'); return; }
+        model.elements.push({ id, type: 'wall', label: 'جدار جديد', x1: drawStart.x, y1: drawStart.y, x2: p.x, y2: p.y, t: 9 });
+        drawStart = null;
+      } else if (currentTool === 'column') {
+        model.elements.push({ id, type: 'column', label: 'C' + (countType('column') + 1), x: p.x, y: p.y, w: 18, h: 18 });
+      } else if (currentTool === 'door') {
+        model.elements.push({ id, type: 'door', label: 'D' + (countType('door') + 1), x: p.x, y: p.y, w: 32 });
+      } else if (currentTool === 'window') {
+        model.elements.push({ id, type: 'window', label: 'W' + (countType('window') + 1), x: p.x, y: p.y, w: 50 });
+      } else if (currentTool === 'room') {
+        model.elements.push({ id, type: 'room', label: 'غرفة ' + (countType('room') + 1), x: p.x - 60, y: p.y - 50, w: 120, h: 100, area: 12.0 });
+      } else if (currentTool === 'furniture') {
+        model.elements.push({ id, type: 'furniture', label: 'أثاث', x: p.x - 30, y: p.y - 20, w: 60, h: 40 });
+      }
+      selectedId = id;
+      render();
+    });
+
+    function countType(t) {
+      return model.elements.filter(e => e.type === t).length;
+    }
+
+    function elSVG(tag, attrs) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    }
+
+    function render2D() {
+      svg.innerHTML = '';
+      // Section line A-A
+      svg.appendChild(elSVG('line', { x1: 20, y1: 170, x2: 590, y2: 170, stroke: '#f59e0b', 'stroke-dasharray': '8,5', 'stroke-width': 1.2, opacity: 0.6 }));
+      const st = elSVG('text', { x: 25, y: 164, fill: '#f59e0b', 'font-size': 11, 'font-weight': 700 });
+      st.textContent = 'A-A';
+      svg.appendChild(st);
+
+      const order = ['room', 'stair', 'furniture', 'wall', 'window', 'door', 'column'];
+      const sorted = [...model.elements].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+
+      for (const e of sorted) {
+        const isSel = e.id === selectedId;
+        let g = elSVG('g', { style: 'cursor:pointer' });
+        g.addEventListener('click', ev => {
+          if (currentTool !== 'select') return;
+          ev.stopPropagation();
+          selectedId = e.id;
+          renderInspector();
+          render2D();
+        });
+
+        if (e.type === 'room') {
+          g.appendChild(elSVG('rect', {
+            x: e.x, y: e.y, width: e.w, height: e.h,
+            fill: isSel ? 'rgba(56,189,248,0.22)' : 'rgba(56,189,248,0.08)',
+            stroke: isSel ? '#38bdf8' : 'rgba(148,163,184,0.35)', 'stroke-width': isSel ? 2 : 1
+          }));
+          const t1 = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 - 4, fill: '#e2e8f0', 'font-size': 13, 'text-anchor': 'middle', 'font-weight': 600 });
+          t1.textContent = e.label;
+          const t2 = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 + 14, fill: '#7dd3fc', 'font-size': 11, 'text-anchor': 'middle' });
+          t2.textContent = `${Number(e.area || (e.w * e.h / 1600)).toFixed(2)} m²`;
+          g.append(t1, t2);
+        } else if (e.type === 'wall') {
+          g.appendChild(elSVG('line', {
+            x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2,
+            stroke: isSel ? '#38bdf8' : '#cbd5e1', 'stroke-width': e.t || 10, 'stroke-linecap': 'square'
+          }));
+        } else if (e.type === 'column') {
+          g.appendChild(elSVG('rect', {
+            x: e.x - e.w / 2, y: e.y - e.h / 2, width: e.w, height: e.h,
+            fill: isSel ? '#38bdf8' : '#f59e0b', stroke: '#0f172a', 'stroke-width': 1.5
+          }));
+        } else if (e.type === 'door') {
+          g.appendChild(elSVG('circle', {
+            cx: e.x, cy: e.y, r: e.w / 2, fill: 'none',
+            stroke: isSel ? '#38bdf8' : '#10b981', 'stroke-width': 2, 'stroke-dasharray': '4,3'
+          }));
+          g.appendChild(elSVG('line', {
+            x1: e.x, y1: e.y - e.w / 2, x2: e.x, y2: e.y + e.w / 2,
+            stroke: '#10b981', 'stroke-width': 3
+          }));
+        } else if (e.type === 'window') {
+          g.appendChild(elSVG('rect', {
+            x: e.x - e.w / 2, y: e.y - 6, width: e.w, height: 12,
+            fill: '#0284c7', stroke: isSel ? '#facc15' : '#7dd3fc', 'stroke-width': 1.5
+          }));
+        } else if (e.type === 'furniture') {
+          g.appendChild(elSVG('rect', {
+            x: e.x, y: e.y, width: e.w, height: e.h, rx: 4,
+            fill: 'rgba(148,163,184,0.22)', stroke: isSel ? '#38bdf8' : '#94a3b8', 'stroke-width': 1.2
+          }));
+          const t = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 + 4, fill: '#cbd5e1', 'font-size': 10, 'text-anchor': 'middle' });
+          t.textContent = e.label;
+          g.appendChild(t);
+        } else if (e.type === 'stair') {
+          g.appendChild(elSVG('rect', { x: e.x, y: e.y, width: e.w, height: e.h, fill: 'rgba(245,158,11,0.1)', stroke: '#f59e0b', 'stroke-width': 1.5 }));
+          for (let i = 1; i < 8; i++) {
+            const lx = e.x + (e.w / 8) * i;
+            g.appendChild(elSVG('line', { x1: lx, y1: e.y, x2: lx, y2: e.y + e.h, stroke: '#f59e0b', 'stroke-width': 1 }));
+          }
+          const t = elSVG('text', { x: e.x + e.w / 2, y: e.y + e.h / 2 + 4, fill: '#fbbf24', 'font-size': 11, 'text-anchor': 'middle', 'font-weight': 700 });
+          t.textContent = e.label;
+          g.appendChild(t);
+        }
+        svg.appendChild(g);
+      }
+    }
+
+    // Simple 3D Isometric Canvas Renderer
+    c3d.addEventListener('mousedown', e => { dragging3d = true; lastMouse = { x: e.clientX, y: e.clientY }; });
+    window.addEventListener('mouseup', () => dragging3d = false);
+    window.addEventListener('mousemove', e => {
+      if (!dragging3d || currentView !== '3d') return;
+      rotY += (e.clientX - lastMouse.x) * 0.01;
+      rotX = Math.max(0.15, Math.min(1.2, rotX + (e.clientY - lastMouse.y) * 0.008));
+      lastMouse = { x: e.clientX, y: e.clientY };
+      render3D();
+    });
+
+    function proj(x, y, z) {
+      const cx = c3d.width / 2, cy = c3d.height / 2 + 40;
+      const rx = (x - 300) * Math.cos(rotY) - (y - 170) * Math.sin(rotY);
+      const ry = (x - 300) * Math.sin(rotY) + (y - 170) * Math.cos(rotY);
+      return [cx + rx * 0.9, cy + ry * Math.sin(rotX) * 0.9 - z];
+    }
+
+    function render3D() {
+      const rect = c3d.parentElement.getBoundingClientRect();
+      c3d.width = rect.width;
+      c3d.height = rect.height;
+      const ctx = c3d.getContext('2d');
+      ctx.clearRect(0, 0, c3d.width, c3d.height);
+
+      // Floor slab
+      const floorPts = [[40, 40, 0], [560, 40, 0], [560, 300, 0], [40, 300, 0]].map(p => proj(...p));
+      ctx.beginPath();
+      floorPts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(30,41,59,0.9)';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.stroke();
+
+      // Walls
+      const h = 95;
+      model.elements.filter(e => e.type === 'wall').forEach(w => {
+        const p1 = proj(w.x1, w.y1, 0), p2 = proj(w.x2, w.y2, 0);
+        const p3 = proj(w.x2, w.y2, h), p4 = proj(w.x1, w.y1, h);
+        ctx.beginPath();
+        ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3); ctx.lineTo(...p4);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(148,163,184,0.38)';
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      });
+
+      // Columns
+      model.elements.filter(e => e.type === 'column').forEach(c => {
+        const b = proj(c.x, c.y, 0), t = proj(c.x, c.y, h + 6);
+        ctx.beginPath();
+        ctx.moveTo(...b); ctx.lineTo(...t);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+      });
+    }
+
+    function renderStats() {
+      const counts = {
+        'جدران': countType('wall'),
+        'أعمدة': countType('column'),
+        'أبواب': countType('door'),
+        'نوافذ': countType('window'),
+        'غرف': countType('room'),
+        'أثاث': countType('furniture')
+      };
+      const totalArea = model.elements.filter(e => e.type === 'room').reduce((s, r) => s + Number(r.area || 0), 0);
+      document.getElementById('statsGrid').innerHTML = Object.entries(counts)
+        .map(([k, v]) => `<div class="stat-item"><span>${k}</span><b>${v}</b></div>`).join('')
+        + `<div class="stat-item" style="grid-column:span 2;color:#7dd3fc;"><span>إجمالي المساحة</span><b>${totalArea.toFixed(2)} m²</b></div>`;
+    }
+
+    function renderInspector() {
+      const body = document.getElementById('inspectorBody');
+      const el = model.elements.find(e => e.id === selectedId);
+      if (!el) {
+        body.innerHTML = 'انقر على أي عنصر في المخطط لعرض وتعديل خصائصه.';
+        return;
+      }
+      body.innerHTML = `
+        <div class="prop-row"><span>النوع</span><b>${el.type}</b></div>
+        <div class="prop-row"><span>الاسم</span><input value="${el.label || ''}" onchange="updateProp('${el.id}','label',this.value)" /></div>
+        ${el.area !== undefined ? `<div class="prop-row"><span>المساحة (m²)</span><input type="number" step="0.1" value="${el.area}" onchange="updateProp('${el.id}','area',parseFloat(this.value))" /></div>` : ''}
+        <button class="btn" style="width:100%;justify-content:center;border-color:#ef4444;color:#fca5a5;margin-top:6px;" onclick="deleteSelected()">🗑 حذف العنصر</button>
+      `;
+    }
+
+    function updateProp(id, key, val) {
+      pushHistory();
+      const el = model.elements.find(e => e.id === id);
+      if (el) el[key] = val;
+      render();
+    }
+
+    function deleteSelected() {
+      if (!selectedId) return toast('حدد عنصراً أولاً');
+      pushHistory();
+      model.elements = model.elements.filter(e => e.id !== selectedId);
+      selectedId = null;
+      render();
+      toast('تم حذف العنصر');
+    }
+
+    function render() {
+      renderStats();
+      renderInspector();
+      if (currentView === '2d') render2D();
+      else render3D();
+    }
+
+    // AI Command Engine
+    function addChat(text, cls = 'ai') {
+      const div = document.createElement('div');
+      div.className = `msg ${cls}`;
+      div.innerHTML = text;
+      const log = document.getElementById('chatLog');
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function clearChat() {
+      document.getElementById('chatLog').innerHTML = '';
+    }
+
+    function runAI(raw, inputId) {
+      const cmd = (raw || '').trim();
+      if (!cmd) return;
+      if (inputId) document.getElementById(inputId).value = '';
+      addChat(cmd, 'user');
+      const l = cmd.toLowerCase();
+
+      if (l.includes('مساح') || l.includes('area')) {
+        const rooms = model.elements.filter(e => e.type === 'room');
+        const total = rooms.reduce((s, r) => s + Number(r.area || 0), 0);
+        addChat(`📊 <b>تقرير المساحات:</b><br/>` + rooms.map(r => `• ${r.label}: ${Number(r.area || 0).toFixed(2)} m²`).join('<br/>') + `<br/><b>الإجمالي: ${total.toFixed(2)} m²</b>`);
+      } else if (l.includes('عمود') || l === 'col' || l.includes('column')) {
+        pushHistory();
+        const x = 180 + Math.floor(Math.random() * 240), y = 120 + Math.floor(Math.random() * 120);
+        model.elements.push({ id: 'c_' + Date.now(), type: 'column', label: 'C' + (countType('column') + 1), x, y, w: 18, h: 18 });
+        render();
+        addChat(`✓ تم إضافة عمود إنشائي جديد في الإحداثيات (${(x/40).toFixed(1)}, ${(y/40).toFixed(1)}).`);
+      } else if (l.includes('غرف') || l === 'room') {
+        pushHistory();
+        model.elements.push({ id: 'r_' + Date.now(), type: 'room', label: 'غرفة إضافية', x: 240, y: 310, w: 180, h: 110, area: 19.8 });
+        render();
+        addChat('✓ تمت إضافة غرفة إضافية بمساحة 19.80 m².');
+      } else if (l.includes('باب') || l === 'door') {
+        setTool('door');
+        addChat('✓ تم تفعيل أداة الأبواب — انقر على المخطط لوضع الباب.');
+      } else if (l.includes('نافذ') || l === 'win' || l.includes('window')) {
+        setTool('window');
+        addChat('✓ تم تفعيل أداة النوافذ — انقر على المخطط لوضع النافذة.');
+      } else if (l.includes('جدار') || l === 'wall') {
+        setTool('wall');
+        addChat('✓ تم تفعيل أداة الجدران — انقر لنقطة البداية ثم النهاية.');
+      } else if (l.includes('3d')) {
+        switchView('3d');
+        addChat('✓ تم التبديل إلى المنظور ثلاثي الأبعاد {3D}.');
+      } else if (l.includes('2d')) {
+        switchView('2d');
+        addChat('✓ تم التبديل إلى المخطط ثنائي الأبعاد Level 1.');
+      } else if (l.includes('تراجع') || l === 'undo') {
+        undo();
+        addChat('↩ تم التراجع عن آخر تعديل.');
+      } else {
+        addChat('تم استلام الأمر! جرّب: <code>احسب المساحات</code>، <code>أضف عمود</code>، <code>أضف غرفة</code>، <code>اعرض 3D</code>، <code>WALL</code>.');
+      }
+    }
+
+    // Exports
+    function download(name, content, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = name;
+      a.click();
+      toast(`تم تصدير ${name}`);
+    }
+
+    function exportJSON() {
+      download('villa_al_nakheel.json', JSON.stringify(model, null, 2), 'application/json');
+    }
+
+    function exportSVG() {
+      download('villa_al_nakheel.svg', svg.outerHTML, 'image/svg+xml');
+    }
+
+    function exportDXF() {
+      let dxf = '0\nSECTION\n2\nENTITIES\n';
+      model.elements.filter(e => e.type === 'wall').forEach(w => {
+        dxf += `0\nLINE\n8\nWALLS\n10\n${w.x1}\n20\n${w.y1}\n11\n${w.x2}\n21\n${w.y2}\n`;
+      });
+      dxf += '0\nENDSEC\n0\nEOF\n';
+      download('villa_al_nakheel.dxf', dxf, 'application/dxf');
+    }
+
+    function toggleDir() {
+      const d = document.documentElement.dir === 'rtl' ? 'ltr' : 'rtl';
+      document.documentElement.dir = d;
+      toast(`الاتجاه: ${d.toUpperCase()}`);
+    }
+
+    let isEn = false;
+    function toggleLang() {
+      isEn = !isEn;
+      document.getElementById('langBtn').textContent = isEn ? 'AR' : 'EN';
+      document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+      toast(isEn ? 'Switched to English layout' : 'تم التبديل للعربية');
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.style.display = 'none', 2200);
+    }
+
+    render();
+  </script>
+</body>
+</html>
